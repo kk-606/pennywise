@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Schibsted Grotesk', system-ui, sans-serif; background:#F2F0EA; color:#161310; }
+  .num { font-variant-numeric:tabular-nums; font-feature-settings:"tnum"; }
+  .mono { font-family:'IBM Plex Mono', monospace; }
+  input::placeholder { color:#B5AD9F; }
+  input[type=number]::-webkit-inner-spin-button { opacity:0.35; }
+  @keyframes pwFade { from { opacity:0; } to { opacity:1; } }
+  @keyframes pwPop { from { opacity:0; transform:translateY(14px) scale(.98); } to { opacity:1; transform:none; } }
+  ::-webkit-scrollbar { width:10px; height:10px; }
+  ::-webkit-scrollbar-thumb { background:rgba(20,19,16,.16); border-radius:6px; border:2px solid transparent; background-clip:content-box; }
+</style>
+</helmet>
+
+<div style="min-height:100vh; background:#F2F0EA;">
+
+  <!-- ===== TOP BAR ===== -->
+  <div style="position:sticky; top:0; z-index:30; background:rgba(242,240,234,.86); backdrop-filter:blur(10px); border-bottom:1px solid rgba(20,19,16,.07);">
+    <div style="max-width:1140px; margin:0 auto; padding:14px 28px; display:flex; align-items:center; justify-content:space-between;">
+      <div onClick="{{ goDashboard }}" style="display:flex; align-items:center; gap:11px; cursor:pointer;">
+        <div style="width:28px; height:28px; border-radius:8px; background:#1B6B4C; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; box-shadow:0 2px 6px rgba(27,107,76,.28);">P</div>
+        <div style="font-size:18px; font-weight:700; letter-spacing:-0.01em;">Pennywise</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:9px;">
+        <!-- currency -->
+        <div style="position:relative;">
+          <div onClick="{{ toggleCcy }}" style="display:flex; align-items:center; gap:7px; padding:7px 11px; border:1px solid rgba(20,19,16,.12); border-radius:9px; font-size:13px; font-weight:600; color:#3a352d; cursor:pointer; background:#fff;"><span style="color:#1B6B4C; font-weight:700;">{{ ccySymbol }}</span> {{ currency }} <span style="color:#ABA395; font-size:10px;">▾</span></div>
+          <sc-if value="{{ ccyOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute; right:0; top:42px; background:#fff; border:1px solid rgba(20,19,16,.1); border-radius:11px; box-shadow:0 10px 30px rgba(0,0,0,.12); padding:6px; min-width:180px; animation:pwPop .14s ease;">
+              <sc-for list="{{ ccyOptions }}" as="o" hint-placeholder-count="2">
+                <div onClick="{{ o.onPick }}" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 11px; border-radius:8px; cursor:pointer; background:{{ o.bg }};">
+                  <span style="display:flex; align-items:center; gap:9px; font-size:13px; font-weight:600; color:#161310;"><span class="num" style="width:18px; color:#1B6B4C;">{{ o.symbol }}</span>{{ o.label }}</span>
+                  <span style="color:#1B6B4C; font-size:13px; opacity:{{ o.check }};">✓</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+        <!-- language -->
+        <div style="position:relative;">
+          <div onClick="{{ toggleLang }}" style="display:flex; align-items:center; gap:7px; padding:7px 11px; border:1px solid rgba(20,19,16,.12); border-radius:9px; font-size:13px; font-weight:600; color:#3a352d; cursor:pointer; background:#fff;">{{ langShort }} <span style="color:#ABA395; font-size:10px;">▾</span></div>
+          <sc-if value="{{ langOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute; right:0; top:42px; background:#fff; border:1px solid rgba(20,19,16,.1); border-radius:11px; box-shadow:0 10px 30px rgba(0,0,0,.12); padding:6px; min-width:180px; animation:pwPop .14s ease;">
+              <sc-for list="{{ langOptions }}" as="o" hint-placeholder-count="2">
+                <div onClick="{{ o.onPick }}" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 11px; border-radius:8px; cursor:pointer; background:{{ o.bg }};">
+                  <span style="font-size:13px; font-weight:600; color:#161310;">{{ o.label }}</span>
+                  <span style="color:#1B6B4C; font-size:13px; opacity:{{ o.check }};">✓</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+        <div onClick="{{ openAddBtn }}" style="display:flex; align-items:center; gap:6px; padding:8px 14px; background:#C2602C; color:#fff; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer; box-shadow:0 2px 8px rgba(194,96,44,.28);"><span style="font-size:16px; line-height:1; margin-top:-1px;">+</span> {{ t.addHolding }}</div>
+        <div style="width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#1B6B4C,#2E9E6B); color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; margin-left:2px;">AR</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DASHBOARD ===== -->
+  <sc-if value="{{ isDashboard }}" hint-placeholder-val="{{ true }}">
+  <div style="max-width:1140px; margin:0 auto; padding:26px 28px 90px;">
+
+    <!-- hero -->
+    <div style="background:#fff; border-radius:16px; box-shadow:0 1px 2px rgba(0,0,0,.04), 0 12px 40px rgba(0,0,0,.04); display:grid; grid-template-columns:360px 1fr;">
+      <div style="padding:28px 30px; border-right:1px solid rgba(20,19,16,.06);">
+        <div style="font-size:12px; font-weight:600; letter-spacing:0.07em; text-transform:uppercase; color:#8A8175;">{{ t.netWorth }}</div>
+        <div class="num" style="font-size:46px; font-weight:700; letter-spacing:-0.02em; line-height:1.04; margin-top:9px;">{{ nwStr }}</div>
+        <div style="display:flex; align-items:center; gap:10px; margin-top:14px;">
+          <div class="num" style="display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:7px; font-size:14px; font-weight:600; background:{{ deltaBg }}; color:{{ deltaColor }};">{{ deltaArrow }} {{ deltaStr }}</div>
+          <div class="num" style="font-size:14px; font-weight:600; color:{{ deltaColor }};">{{ deltaPctStr }}</div>
+          <div style="font-size:13px; color:#8A8175;">{{ t.thisMonth }}</div>
+        </div>
+        <div style="font-size:12px; color:#ABA395; margin-top:10px; display:flex; align-items:center; gap:6px;"><span style="width:6px; height:6px; border-radius:50%; background:#2E9E6B;"></span>{{ updatedStr }}</div>
+
+        <div style="height:1px; background:rgba(20,19,16,.07); margin:22px 0;"></div>
+        <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:11px;"><span style="color:#6B6256;">{{ t.invested }}</span><span class="num" style="font-weight:600;">{{ investedStr }}</span></div>
+        <div style="display:flex; justify-content:space-between; font-size:13px;"><span style="color:#6B6256;">{{ t.totalGain }}</span><span class="num" style="font-weight:600; color:{{ gainColor }};">{{ gainStr }} · {{ gainPctStr }}</span></div>
+
+        <div style="margin-top:20px;">
+          <div style="display:flex; height:9px; border-radius:5px; overflow:hidden;">
+            <sc-for list="{{ allocSegs }}" as="s" hint-placeholder-count="6"><div style="width:{{ s.w }}; background:{{ s.color }};"></div></sc-for>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:24px 28px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <div style="font-size:14px; font-weight:600;">{{ t.trend }}</div>
+          <div style="display:flex; gap:3px; background:#F2F0EA; padding:3px; border-radius:9px;">
+            <sc-for list="{{ rangeOptions }}" as="r" hint-placeholder-count="3"><div onClick="{{ r.onPick }}" style="font-size:12px; font-weight:600; padding:5px 12px; border-radius:7px; cursor:pointer; color:{{ r.color }}; background:{{ r.bg }};">{{ r.label }}</div></sc-for>
+          </div>
+        </div>
+        <svg viewBox="0 0 620 168" preserveAspectRatio="none" width="100%" height="168" style="display:block; overflow:visible;">
+          <defs><linearGradient id="hgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B6B4C" stop-opacity="0.15"></stop><stop offset="1" stop-color="#1B6B4C" stop-opacity="0"></stop></linearGradient></defs>
+          <line x1="0" y1="56" x2="620" y2="56" stroke="rgba(20,19,16,.05)" stroke-width="1"></line>
+          <line x1="0" y1="112" x2="620" y2="112" stroke="rgba(20,19,16,.05)" stroke-width="1"></line>
+          <path d="{{ heroArea }}" fill="url(#hgrad)"></path>
+          <path d="{{ heroLine }}" fill="none" stroke="#1B6B4C" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></path>
+          <circle cx="{{ heroEndX }}" cy="{{ heroEndY }}" r="4" fill="#1B6B4C" stroke="#fff" stroke-width="2"></circle>
+        </svg>
+        <div class="mono" style="display:flex; justify-content:space-between; font-size:10px; color:#ABA395; margin-top:6px;">
+          <sc-for list="{{ axisLabels }}" as="l" hint-placeholder-count="6"><span>{{ l }}</span></sc-for>
+        </div>
+      </div>
+    </div>
+
+    <!-- asset class grid -->
+    <div style="display:flex; align-items:baseline; justify-content:space-between; margin:30px 2px 14px;">
+      <div style="font-size:15px; font-weight:700;">{{ t.byAssetClass }}</div>
+      <div style="font-size:12.5px; color:#8A8175;">{{ classCountStr }}</div>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:14px;">
+      <sc-for list="{{ cards }}" as="c" hint-placeholder-count="8">
+        <div onClick="{{ c.onOpen }}" style="background:#fff; border-radius:14px; padding:17px 18px; box-shadow:0 1px 2px rgba(0,0,0,.05); cursor:pointer; transition:transform .16s ease, box-shadow .16s ease; border:1px solid rgba(20,19,16,.04);" style-hover="transform:translateY(-3px); box-shadow:0 10px 26px rgba(0,0,0,.09)">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div style="width:32px; height:32px; border-radius:9px; background:{{ c.tint }}; color:{{ c.color }}; display:flex; align-items:center; justify-content:center;">{{ c.iconEl }}</div>
+            <span class="num" style="font-size:12px; font-weight:600; color:{{ c.dayColor }};">{{ c.dayStr }}</span>
+          </div>
+          <div style="font-size:13px; font-weight:600; color:#6B6256; margin-top:13px;">{{ c.label }}</div>
+          <div class="num" style="font-size:21px; font-weight:700; margin-top:2px; letter-spacing:-0.01em;">{{ c.valueStr }}</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-top:9px;">
+            <span style="font-size:11px; color:#ABA395;">{{ c.countStr }}</span>
+            <span class="num" style="font-size:11px; color:#ABA395;">{{ c.pctStr }}</span>
+          </div>
+          <svg viewBox="0 0 120 30" width="100%" height="26" preserveAspectRatio="none" style="margin-top:8px;"><path d="{{ c.spark }}" fill="none" stroke="{{ c.color }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </div>
+      </sc-for>
+      <div onClick="{{ openAddBtn }}" style="border:1.5px dashed rgba(20,19,16,.18); border-radius:14px; padding:17px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; color:#8A8175; cursor:pointer; min-height:150px;" style-hover="border-color:#1B6B4C; color:#1B6B4C; background:rgba(27,107,76,.03)">
+        <div style="width:34px; height:34px; border-radius:50%; background:rgba(27,107,76,.1); color:#1B6B4C; display:flex; align-items:center; justify-content:center; font-size:22px;">+</div>
+        <div style="font-size:13px; font-weight:600;">{{ t.addHolding }}</div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ===== CLASS DETAIL ===== -->
+  <sc-if value="{{ isClassView }}" hint-placeholder-val="{{ false }}">
+  <div style="max-width:1140px; margin:0 auto; padding:22px 28px 90px;">
+    <div onClick="{{ goDashboard }}" style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:#6B6256; cursor:pointer; margin-bottom:18px;">← {{ t.dashboard }}</div>
+
+    <div style="background:#fff; border-radius:16px; box-shadow:0 1px 2px rgba(0,0,0,.04), 0 12px 40px rgba(0,0,0,.04); padding:26px 30px; display:grid; grid-template-columns:1fr 360px; gap:30px; align-items:center;">
+      <div>
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div style="width:46px; height:46px; border-radius:13px; background:{{ cv.tint }}; color:{{ cv.color }}; display:flex; align-items:center; justify-content:center;">{{ cv.iconEl }}</div>
+          <div>
+            <div style="font-size:18px; font-weight:700;">{{ cv.label }}</div>
+            <div style="font-size:12.5px; color:#8A8175;">{{ cv.countStr }} · {{ cv.pctStr }} {{ t.ofNetWorth }}</div>
+          </div>
+        </div>
+        <div class="num" style="font-size:42px; font-weight:700; letter-spacing:-0.02em; margin-top:18px; line-height:1;">{{ cv.valueStr }}</div>
+        <div style="display:flex; align-items:center; gap:10px; margin-top:12px;">
+          <div class="num" style="display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:7px; font-size:13px; font-weight:600; background:{{ cv.dayBg }}; color:{{ cv.dayColor }};">{{ cv.dayArrow }} {{ cv.dayStr }} {{ t.today }}</div>
+          <div class="num" style="font-size:13px; color:#6B6256;">{{ cv.gainStr }} · {{ cv.gainPctStr }} {{ t.allTime }}</div>
+        </div>
+      </div>
+      <div>
+        <svg viewBox="0 0 360 130" preserveAspectRatio="none" width="100%" height="130" style="display:block;">
+          <defs><linearGradient id="cvgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{ cv.color }}" stop-opacity="0.18"></stop><stop offset="1" stop-color="{{ cv.color }}" stop-opacity="0"></stop></linearGradient></defs>
+          <path d="{{ cv.area }}" fill="url(#cvgrad)"></path>
+          <path d="{{ cv.line }}" fill="none" stroke="{{ cv.color }}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></path>
+        </svg>
+      </div>
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin:28px 2px 12px;">
+      <div style="font-size:15px; font-weight:700;">{{ t.holdingsTitle }}</div>
+      <div onClick="{{ cv.onAdd }}" style="display:inline-flex; align-items:center; gap:6px; padding:7px 13px; background:rgba(27,107,76,.08); color:#1B6B4C; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;"><span style="font-size:15px; margin-top:-1px;">+</span> {{ cv.addLabel }}</div>
+    </div>
+
+    <div style="background:#fff; border-radius:14px; box-shadow:0 1px 2px rgba(0,0,0,.05); overflow:hidden;">
+      <div class="num" style="display:grid; grid-template-columns:2.2fr 1fr 1.1fr 1.2fr 0.9fr 70px; gap:14px; padding:13px 20px; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#ABA395; border-bottom:1px solid rgba(20,19,16,.06);">
+        <div>{{ t.holdingCol }}</div><div style="text-align:right;">{{ t.units }}</div><div style="text-align:right;">{{ t.value }}</div><div style="text-align:right;">{{ t.gain }}</div><div style="text-align:right;">{{ t.today }}</div><div></div>
+      </div>
+      <sc-for list="{{ cvHoldings }}" as="h" hint-placeholder-count="3">
+        <div style="display:grid; grid-template-columns:2.2fr 1fr 1.1fr 1.2fr 0.9fr 70px; gap:14px; align-items:center; padding:15px 20px; border-bottom:1px solid rgba(20,19,16,.05);">
+          <div style="display:flex; align-items:center; gap:13px;">
+            <div style="width:34px; height:34px; border-radius:9px; background:{{ h.tint }}; color:{{ h.color }}; display:flex; align-items:center; justify-content:center;">{{ h.iconEl }}</div>
+            <div><div style="font-size:14px; font-weight:600;">{{ h.name }}</div><div class="mono" style="font-size:11px; color:#8A8175;">{{ h.ticker }}</div></div>
+          </div>
+          <div class="num" style="text-align:right; font-size:13px; color:#6B6256;">{{ h.unitsStr }}</div>
+          <div class="num" style="text-align:right; font-size:14px; font-weight:600;">{{ h.valueStr }}</div>
+          <div class="num" style="text-align:right; font-size:13px; font-weight:600; color:{{ h.gainColor }};">{{ h.gainStr }}</div>
+          <div class="num" style="text-align:right; font-size:13px; font-weight:600; color:{{ h.dayColor }};">{{ h.dayStr }}</div>
+          <div style="display:flex; justify-content:flex-end; gap:4px;">
+            <div onClick="{{ h.onEdit }}" title="Edit" style="width:30px; height:30px; border-radius:8px; border:1px solid rgba(20,19,16,.1); display:flex; align-items:center; justify-content:center; cursor:pointer; color:#6B6256;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg></div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ===== ADD / EDIT MODAL ===== -->
+  <sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed; inset:0; z-index:60; background:rgba(20,19,16,.42); backdrop-filter:blur(3px); display:flex; align-items:flex-start; justify-content:center; padding:48px 20px; overflow-y:auto; animation:pwFade .16s ease;" onClick="{{ closeAdd }}">
+    <div onClick="{{ stop }}" style="width:560px; max-width:100%; background:#fff; border-radius:18px; box-shadow:0 30px 80px rgba(0,0,0,.3); animation:pwPop .2s cubic-bezier(.2,.8,.3,1); overflow:hidden;">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:20px 24px; border-bottom:1px solid rgba(20,19,16,.07);">
+        <div style="font-size:17px; font-weight:700;">{{ modalTitle }}</div>
+        <div onClick="{{ closeAdd }}" style="width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#8A8175; font-size:18px;">✕</div>
+      </div>
+
+      <div style="padding:22px 24px; max-height:64vh; overflow-y:auto;">
+        <div style="font-size:12px; font-weight:600; color:#6B6256; margin-bottom:9px;">{{ t.assetClass }}</div>
+        <div style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:20px;">
+          <sc-for list="{{ classChips }}" as="c" hint-placeholder-count="8">
+            <div onClick="{{ c.onPick }}" style="display:flex; align-items:center; gap:7px; padding:7px 12px 7px 9px; border-radius:9px; cursor:pointer; font-size:13px; font-weight:600; border:1.5px solid {{ c.border }}; background:{{ c.bg }}; color:{{ c.text }};"><span style="display:flex;">{{ c.iconEl }}</span>{{ c.label }}</div>
+          </sc-for>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1.6fr 1fr; gap:14px; margin-bottom:18px;">
+          <div><label style="font-size:12px; font-weight:600; color:#6B6256; margin-bottom:6px; display:block;">{{ t.name }}</label><input value="{{ form.name }}" onChange="{{ onName }}" placeholder="{{ namePlaceholder }}" style="width:100%; padding:10px 12px; border:1px solid rgba(20,19,16,.14); border-radius:9px; font-size:14px; font-family:inherit; color:#161310; background:#fff; outline:none;" style-focus="border-color:#1B6B4C"></div>
+          <div><label style="font-size:12px; font-weight:600; color:#6B6256; margin-bottom:6px; display:block;">{{ t.ticker }}</label><input value="{{ form.ticker }}" onChange="{{ onTicker }}" placeholder="—" style="width:100%; padding:10px 12px; border:1px solid rgba(20,19,16,.14); border-radius:9px; font-size:14px; font-family:'IBM Plex Mono',monospace; text-transform:uppercase; color:#161310; background:#fff; outline:none;" style-focus="border-color:#1B6B4C"></div>
+        </div>
+
+        <div style="font-size:12px; font-weight:600; color:#6B6256; margin-bottom:9px;">{{ t.chooseIcon }}</div>
+        <div style="display:grid; grid-template-columns:repeat(9, 1fr); gap:7px; margin-bottom:20px;">
+          <sc-for list="{{ iconChoices }}" as="i" hint-placeholder-count="18">
+            <div onClick="{{ i.onPick }}" style="aspect-ratio:1; border-radius:9px; display:flex; align-items:center; justify-content:center; cursor:pointer; border:1.5px solid {{ i.border }}; background:{{ i.bg }}; color:{{ i.color }};">{{ i.iconEl }}</div>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{ useUnits }}" hint-placeholder-val="{{ true }}">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px;">
+            <div><label style="font-size:12px; font-weight:600; color:#6B6256; margin-bottom:6px; display:block;">{{ t.quantity }}</label><input type="number" value="{{ form.units }}" onChange="{{ onUnits }}" placeholder="0" style="width:100%; padding:10px 12px; border:1px solid rgba(20,19,16,.14); border-radius:9px; font-size:14px; font-family:inherit; color:#161310; background:#fff; outline:none;" style-focus="border-color:#1B6B4C"></div>
+            <div><label style="font-size:12px; font-weight:600; color:#6B6256; margin-bottom:6px; display:block;">{{ priceLabel }}</label><input type="number" value="{{ form.price }}" onChange="{{ onPrice }}" placeholder="0" style="width:100%; padding:10px 12px; border:1px solid rgba(20,19,16,.14); border-radius:9px; font-size:14px; font-family:inherit; color:#161310; background:#fff; outline:none;" style-focus="border-color:#1B6B4C"></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ useTotal }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-bottom:18px;"><label style="font-size:12px; font-weight:600; color:#6B6256; margin-bottom:6px; display:block;">{{ totalLabel }}</label><input type="number" value="{{ form.value }}" onChange="{{ onValue }}" placeholder="0" style="width:100%; padding:10px 12px; border:1px solid rgba(20,19,16,.14); border-radius:9px; font-size:14px; font-family:inherit; color:#161310; background:#fff; outline:none;" style-focus="border-color:#1B6B4C"></div>
+        </sc-if>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+          <div><label style="font-size:12px; font-weight:600; color:#6B6256; margin-bottom:6px; display:block;">{{ t.costBasis }}</label><input type="number" value="{{ form.cost }}" onChange="{{ onCost }}" placeholder="{{ t.optional }}" style="width:100%; padding:10px 12px; border:1px solid rgba(20,19,16,.14); border-radius:9px; font-size:14px; font-family:inherit; color:#161310; background:#fff; outline:none;" style-focus="border-color:#1B6B4C"></div>
+          <div><label style="font-size:12px; font-weight:600; color:#6B6256; margin-bottom:6px; display:block;">{{ t.dayChange }} %</label><input type="number" value="{{ form.day }}" onChange="{{ onDay }}" placeholder="0.0" style="width:100%; padding:10px 12px; border:1px solid rgba(20,19,16,.14); border-radius:9px; font-size:14px; font-family:inherit; color:#161310; background:#fff; outline:none;" style-focus="border-color:#1B6B4C"></div>
+        </div>
+      </div>
+
+      <div style="padding:16px 24px; border-top:1px solid rgba(20,19,16,.07); display:flex; align-items:center; justify-content:space-between; gap:14px; background:#FBFAF7;">
+        <div style="font-size:13px; color:#6B6256;">{{ addImpactLabel }} <span class="num" style="font-weight:700; color:#161310;">{{ addValueStr }}</span></div>
+        <div style="display:flex; align-items:center; gap:9px;">
+          <sc-if value="{{ isEditing }}" hint-placeholder-val="{{ false }}"><div onClick="{{ deleteHolding }}" style="padding:10px 14px; border-radius:9px; font-size:13px; font-weight:600; color:#A14E22; cursor:pointer;">{{ t.delete }}</div></sc-if>
+          <div onClick="{{ closeAdd }}" style="padding:10px 16px; border-radius:9px; font-size:13px; font-weight:600; color:#3a352d; cursor:pointer; border:1px solid rgba(20,19,16,.14);">{{ t.cancel }}</div>
+          <div onClick="{{ submitAdd }}" style="padding:10px 20px; border-radius:9px; font-size:13px; font-weight:700; color:#fff; cursor:pointer; background:{{ submitBg }}; box-shadow:0 2px 8px rgba(27,107,76,.25);">{{ submitLabel }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1180,&quot;height&quot;:900},&quot;defaultCurrency&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;USD&quot;,&quot;INR&quot;],&quot;default&quot;:&quot;USD&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Defaults&quot;},&quot;defaultLanguage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;EN&quot;,&quot;HI&quot;],&quot;default&quot;:&quot;EN&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Defaults&quot;},&quot;rate&quot;:{&quot;editor&quot;:&quot;float&quot;,&quot;default&quot;:86,&quot;min&quot;:50,&quot;max&quot;:120,&quot;step&quot;:0.5,&quot;unit&quot;:&quot;₹/$&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Defaults&quot;}}">
+class Component extends DCLogic {
+  ICONS = {
+    house:[['path',{d:'M4 11.5 12 5l8 6.5'}],['path',{d:'M6 10v9h12v-9'}]],
+    building:[['path',{d:'M5 21V4h14v17'}],['path',{d:'M9 8h2M13 8h2M9 12h2M13 12h2M9 16h2M13 16h2'}],['path',{d:'M3 21h18'}]],
+    bars:[['path',{d:'M5 20v-7M10 20V8M15 20v-5M20 20V6'}]],
+    growth:[['path',{d:'M4 17l5-5 4 3 7-8'}],['path',{d:'M17 7h4v4'}]],
+    pie:[['path',{d:'M12 12V3a9 9 0 1 0 9 9z'}],['path',{d:'M13 3.5A9 9 0 0 1 20.5 11H13z'}]],
+    layers:[['path',{d:'M12 4 3 9l9 5 9-5-9-5Z'}],['path',{d:'M3 14l9 5 9-5'}]],
+    hexagon:[['path',{d:'M12 3l7 4v8l-7 4-7-4V7z'}],['path',{d:'M9 12h6'}]],
+    goldbars:[['rect',{x:4,y:13,width:7,height:6,rx:1}],['rect',{x:13,y:13,width:7,height:6,rx:1}],['rect',{x:8.5,y:6,width:7,height:6,rx:1}]],
+    banknote:[['rect',{x:3,y:7,width:18,height:10,rx:1.5}],['circle',{cx:12,cy:12,r:2.4}]],
+    coins:[['circle',{cx:9,cy:9,r:5}],['path',{d:'M14.5 6.2A5 5 0 1 1 15 17.8'}]],
+    gem:[['path',{d:'M6 4h12l3 5-9 11L3 9z'}],['path',{d:'M3 9h18M9 4l-3 5 6 11 6-11-3-5'}]],
+    bitcoin:[['circle',{cx:12,cy:12,r:9}],['path',{d:'M9.5 8h4a2 2 0 0 1 0 4h-4m0 0h4.3a2 2 0 0 1 0 4H9.5m1-12v2m0 8v2m2-10v2m0 6v2'}]],
+    ethereum:[['path',{d:'M12 3l6 9-6 4-6-4z'}],['path',{d:'M6 13l6 8 6-8-6 4z'}]],
+    car:[['path',{d:'M5 13l1.6-4.6A2 2 0 0 1 8.5 7h7a2 2 0 0 1 1.9 1.4L19 13'}],['path',{d:'M3.5 13h17v4h-17z'}],['circle',{cx:7.5,cy:17.5,r:1.4}],['circle',{cx:16.5,cy:17.5,r:1.4}]],
+    briefcase:[['rect',{x:3,y:7,width:18,height:13,rx:2}],['path',{d:'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'}],['path',{d:'M3 12h18'}]],
+    bank:[['path',{d:'M3 9l9-5 9 5'}],['path',{d:'M5 9v8M9.5 9v8M14.5 9v8M19 9v8'}],['path',{d:'M3 20h18'}]],
+    wallet:[['rect',{x:3,y:6,width:18,height:13,rx:2}],['path',{d:'M3 10h18'}],['circle',{cx:17,cy:14,r:1.2}]],
+    watch:[['circle',{cx:12,cy:12,r:5}],['path',{d:'M12 10v2l1.5 1'}],['path',{d:'M9 7l.5-3h5l.5 3M9 17l.5 3h5l.5-3'}]],
+    art:[['rect',{x:3,y:4,width:18,height:16,rx:2}],['circle',{cx:8.5,cy:9,r:1.5}],['path',{d:'M21 16l-5-5L5 20'}]],
+    globe:[['circle',{cx:12,cy:12,r:9}],['path',{d:'M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18'}]],
+    leaf:[['path',{d:'M5 19c0-8 6-13 14-13 0 8-5 14-13 13'}],['path',{d:'M5 19c3-4 6-6 9-7'}]],
+    rocket:[['path',{d:'M12 3c3 1.2 5 4.2 5 8l-2 4H9l-2-4c0-3.8 2-6.8 5-8z'}],['circle',{cx:12,cy:9,r:1.5}],['path',{d:'M9 16l-2 4M15 16l2 4'}]],
+    shield:[['path',{d:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z'}]],
+    key:[['circle',{cx:8,cy:8,r:4}],['path',{d:'M11 11l8 8M16 16l2-2M18 18l2-2'}]]
+  };
+  PICKER = ['house','building','bars','growth','pie','layers','hexagon','goldbars','banknote','coins','gem','bitcoin','ethereum','car','briefcase','bank','wallet','watch','art','globe','leaf','rocket','shield','key','bitcoin','ethereum','coins'];
+  CLASSES = [
+    {key:'realestate', label:'Real Estate', label_hi:'रियल एस्टेट', color:'#C2602C', tint:'rgba(194,96,44,.12)', icon:'house', unit:''},
+    {key:'stocks', label:'Stocks', label_hi:'स्टॉक्स', color:'#1B6B4C', tint:'rgba(27,107,76,.10)', icon:'bars', unit:'shares'},
+    {key:'funds', label:'Mutual Funds', label_hi:'म्यूचुअल फंड', color:'#2E9E6B', tint:'rgba(46,158,107,.12)', icon:'pie', unit:'units'},
+    {key:'etfs', label:'ETFs', label_hi:'ईटीएफ', color:'#6FA463', tint:'rgba(111,164,99,.16)', icon:'layers', unit:'units'},
+    {key:'crypto', label:'Crypto', label_hi:'क्रिप्टो', color:'#A14E22', tint:'rgba(161,78,34,.12)', icon:'hexagon', unit:'coins'},
+    {key:'gold', label:'Gold', label_hi:'सोना', color:'#C28C32', tint:'rgba(194,140,50,.15)', icon:'goldbars', unit:'g'},
+    {key:'silver', label:'Silver', label_hi:'चांदी', color:'#8E8A82', tint:'rgba(142,138,130,.16)', icon:'goldbars', unit:'g'},
+    {key:'cash', label:'Cash', label_hi:'नकद', color:'#7A7164', tint:'rgba(120,113,100,.14)', icon:'banknote', unit:''}
+  ];
+  I18N = {
+    EN:{ netWorth:'Total net worth', invested:'Invested', totalGain:'Total gain', thisMonth:'this month', addHolding:'Add holding', trend:'Net worth trend', byAssetClass:'By asset class', dashboard:'Dashboard', holdingsTitle:'Holdings', ofNetWorth:'of net worth', holdings:'holdings', holding:'holding', today:'today', allTime:'all-time', value:'Value', gain:'Gain', units:'Units', holdingCol:'Holding', name:'Name', ticker:'Ticker', assetClass:'Asset class', chooseIcon:'Choose an icon', quantity:'Quantity', costBasis:'Cost basis', dayChange:'Day change', cancel:'Cancel', add:'Add', save:'Save changes', delete:'Delete', optional:'optional' },
+    HI:{ netWorth:'कुल नेट वर्थ', invested:'निवेशित', totalGain:'कुल लाभ', thisMonth:'इस महीने', addHolding:'होल्डिंग जोड़ें', trend:'नेट वर्थ रुझान', byAssetClass:'एसेट क्लास अनुसार', dashboard:'डैशबोर्ड', holdingsTitle:'होल्डिंग्स', ofNetWorth:'नेट वर्थ का', holdings:'होल्डिंग्स', holding:'होल्डिंग', today:'आज', allTime:'कुल', value:'मूल्य', gain:'लाभ', units:'यूनिट', holdingCol:'होल्डिंग', name:'नाम', ticker:'टिकर', assetClass:'एसेट क्लास', chooseIcon:'आइकन चुनें', quantity:'मात्रा', costBasis:'लागत', dayChange:'दिन का बदलाव', cancel:'रद्द करें', add:'जोड़ें', save:'सहेजें', delete:'हटाएं', optional:'वैकल्पिक' }
+  };
+
+  state = {
+    view:'dashboard', activeClass:null, range:'1Y',
+    currency: this.props.defaultCurrency || 'USD',
+    lang: this.props.defaultLanguage || 'EN',
+    ccyOpen:false, langOpen:false,
+    addOpen:false, editingId:null,
+    form:this.blankForm('stocks'),
+    holdings:[
+      {id:'h1', cls:'realestate', name:'Bandra Apartment', ticker:'PROP', units:1, unitLabel:'unit', value:420000, cost:300000, day:0.2, icon:'house'},
+      {id:'h2', cls:'stocks', name:'Apple', ticker:'AAPL', units:430, unitLabel:'shares', value:96000, cost:60000, day:0.8, icon:'bars'},
+      {id:'h3', cls:'stocks', name:'NVIDIA', ticker:'NVDA', units:340, unitLabel:'shares', value:62400, cost:28000, day:9.2, icon:'growth'},
+      {id:'h4', cls:'stocks', name:'Microsoft', ticker:'MSFT', units:150, unitLabel:'shares', value:71600, cost:50000, day:0.4, icon:'bars'},
+      {id:'h5', cls:'stocks', name:'Amazon', ticker:'AMZN', units:260, unitLabel:'shares', value:50000, cost:42000, day:-0.6, icon:'bars'},
+      {id:'h6', cls:'funds', name:'Vanguard 500 Index', ticker:'VFIAX', units:180, unitLabel:'units', value:98200, cost:70000, day:1.1, icon:'pie'},
+      {id:'h7', cls:'funds', name:'Fidelity Contrafund', ticker:'FCNTX', units:430, unitLabel:'units', value:71800, cost:60000, day:0.3, icon:'pie'},
+      {id:'h8', cls:'funds', name:'PPFAS Flexi Cap', ticker:'PPFAS', units:920, unitLabel:'units', value:70000, cost:55000, day:0.5, icon:'pie'},
+      {id:'h9', cls:'etfs', name:'Invesco QQQ', ticker:'QQQ', units:140, unitLabel:'units', value:71500, cost:50000, day:1.8, icon:'layers'},
+      {id:'h10', cls:'etfs', name:'Vanguard Total Mkt', ticker:'VTI', units:200, unitLabel:'units', value:58500, cost:48000, day:0.6, icon:'layers'},
+      {id:'h11', cls:'etfs', name:'Schwab Intl Equity', ticker:'SCHF', units:740, unitLabel:'units', value:30000, cost:28000, day:0.2, icon:'layers'},
+      {id:'h12', cls:'crypto', name:'Bitcoin', ticker:'BTC', units:0.78, unitLabel:'coins', value:54800, cost:30000, day:-3.4, icon:'bitcoin'},
+      {id:'h13', cls:'crypto', name:'Ethereum', ticker:'ETH', units:7.4, unitLabel:'coins', value:26200, cost:18000, day:-1.2, icon:'ethereum'},
+      {id:'h14', cls:'crypto', name:'Solana', ticker:'SOL', units:42, unitLabel:'coins', value:9000, cost:6000, day:2.1, icon:'hexagon'},
+      {id:'h15', cls:'gold', name:'Gold (sovereign)', ticker:'XAU', units:1200, unitLabel:'g', value:60000, cost:40000, day:0.4, icon:'goldbars'},
+      {id:'h16', cls:'silver', name:'Silver bars', ticker:'XAG', units:4000, unitLabel:'g', value:15000, cost:12000, day:-0.3, icon:'goldbars'},
+      {id:'h17', cls:'cash', name:'HDFC Savings', ticker:'CASH', units:1, unitLabel:'acct', value:30000, cost:30000, day:0, icon:'banknote'},
+      {id:'h18', cls:'cash', name:'Chase Checking', ticker:'CASH', units:1, unitLabel:'acct', value:15000, cost:15000, day:0, icon:'wallet'}
+    ]
+  };
+
+  blankForm(cls){ const c=(this.CLASSES||[]).find(x=>x.key===cls)||{icon:'bars',unit:'shares'}; return {cls:cls, name:'', ticker:'', icon:c.icon, units:'', price:'', value:'', cost:'', day:''}; }
+  rate(){ return this.props.rate || 86; }
+  cls(key){ return this.CLASSES.find(c=>c.key===key); }
+  clsLabel(c){ return this.state.lang==='HI' ? (c.label_hi||c.label) : c.label; }
+
+  hashStr(s){ s=String(s); let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0)||1; }
+  genSeries(seed, up, n){ n=n||9; let s=this.hashStr(seed); const pts=[]; let v=0.5; for(let i=0;i<n;i++){ s=(Math.imul(s,1103515245)+12345)&0x7fffffff; const r=s/0x7fffffff-0.5; v+= r*0.16 + (up?0.05:-0.05); pts.push(v); } const mn=Math.min(...pts), mx=Math.max(...pts), rng=(mx-mn)||1; return pts.map(p=>(p-mn)/rng); }
+  ascSeries(seed, n){ n=n||14; let s=this.hashStr(seed); const pts=[]; let v=0.1; for(let i=0;i<n;i++){ s=(Math.imul(s,1103515245)+12345)&0x7fffffff; const r=s/0x7fffffff-0.5; v+= 0.062 + r*0.085; pts.push(v); } const mn=Math.min(...pts), mx=Math.max(...pts), rng=(mx-mn)||1; return pts.map(p=>(p-mn)/rng); }
+  linePath(series,w,h,pad){ pad=pad||4; const n=series.length; return series.map((y,i)=>{ const x=pad+(w-2*pad)*i/(n-1); const yy=h-pad-(h-2*pad)*y; return (i?'L':'M')+x.toFixed(1)+','+yy.toFixed(1); }).join(' '); }
+  areaPath(series,w,h,pad){ pad=pad||4; return this.linePath(series,w,h,pad)+' L'+(w-pad)+','+h+' L'+pad+','+h+' Z'; }
+
+  money(usd, opt){ opt=opt||{}; const neg=usd<0; const a=Math.abs(usd); let core; const cur=this.state.currency;
+    if(cur==='INR'){ const v=a*this.rate(); if(v>=1e7) core='₹'+(v/1e7).toFixed(2)+' Cr'; else if(v>=1e5) core='₹'+(v/1e5).toFixed(2)+' L'; else core='₹'+new Intl.NumberFormat('en-IN',{maximumFractionDigits:0}).format(Math.round(v)); }
+    else { core='$'+new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Math.round(a)); }
+    const sign = opt.signed ? (neg?'−':'+') : (neg?'−':''); return sign+core; }
+  pct(x){ return (x>=0?'+':'−')+Math.abs(x).toFixed(1)+'%'; }
+  toUSD(n){ return this.state.currency==='INR' ? n/this.rate() : n; }
+
+  totals(){ let nw=0, cost=0; const byClass={}; this.CLASSES.forEach(c=>byClass[c.key]={value:0,cost:0,dayW:0,n:0});
+    this.state.holdings.forEach(h=>{ nw+=h.value; cost+=h.cost; const b=byClass[h.cls]; if(b){ b.value+=h.value; b.cost+=h.cost; b.dayW+=h.value*(h.day||0); b.n++; } });
+    Object.values(byClass).forEach(b=>{ b.day = b.value? b.dayW/b.value : 0; }); return {nw,cost,byClass}; }
+
+  up(c){ return c>=0; }
+  dayColors(d){ return d>=0 ? {c:'#1B6B4C', bg:'rgba(27,107,76,.1)'} : {c:'#C2602C', bg:'rgba(194,96,44,.12)'}; }
+
+  // handlers
+  goDashboard(){ this.setState({view:'dashboard', activeClass:null, ccyOpen:false, langOpen:false}); }
+  selectClass(key){ this.setState({view:'class', activeClass:key}); }
+  setRange(r){ this.setState({range:r}); }
+  toggleCcy(){ this.setState(s=>({ccyOpen:!s.ccyOpen, langOpen:false})); }
+  toggleLang(){ this.setState(s=>({langOpen:!s.langOpen, ccyOpen:false})); }
+  setCcy(c){ this.setState({currency:c, ccyOpen:false}); }
+  setLang(l){ this.setState({lang:l, langOpen:false}); }
+  openAdd(cls){ const k=cls||(this.state.view==='class'?this.state.activeClass:'stocks'); this.setState({addOpen:true, editingId:null, form:this.blankForm(k)}); }
+  openEdit(h){ this.setState({addOpen:true, editingId:h.id, form:{cls:h.cls, name:h.name, ticker:h.ticker, icon:h.icon, units:String(h.units), price:'', value:String(Math.round(this.state.currency==='INR'?h.value*this.rate():h.value)), cost:String(Math.round(this.state.currency==='INR'?h.cost*this.rate():h.cost)), day:String(h.day)}}); }
+  closeAdd(){ this.setState({addOpen:false, editingId:null}); }
+  pickClass(k){ const c=this.cls(k); this.setState(s=>({form:{...s.form, cls:k, icon:c.icon}})); }
+  pickIcon(name){ this.setState(s=>({form:{...s.form, icon:name}})); }
+  onField(f){ return (e)=> this.setState(s=>({form:{...s.form, [f]:e.target.value}})); }
+
+  formValueUSD(){ const f=this.state.form; let v=parseFloat(f.value)||0; const u=parseFloat(f.units)||0, p=parseFloat(f.price)||0; if(this.useUnitsFor(f.cls) && u>0 && p>0) v=u*p; return this.toUSD(v); }
+  useUnitsFor(cls){ return ['stocks','funds','etfs','crypto','gold','silver'].includes(cls); }
+
+  submit(){ const f=this.state.form; const valUSD=this.formValueUSD(); if(!f.name.trim() || valUSD<=0) return;
+    const costInput=parseFloat(f.cost)||0; const costUSD = costInput>0 ? this.toUSD(costInput) : valUSD;
+    const u=parseFloat(f.units)||0; const day=parseFloat(f.day)||0; const c=this.cls(f.cls);
+    const rec={ cls:f.cls, name:f.name.trim(), ticker:(f.ticker||c.label.slice(0,4)).toUpperCase(), units:u||1, unitLabel:c.unit||'unit', value:valUSD, cost:costUSD, day:day, icon:f.icon };
+    this.setState(s=>{ let holdings; if(s.editingId){ holdings=s.holdings.map(h=>h.id===s.editingId?{...h,...rec}:h); } else { holdings=[...s.holdings, {...rec, id:'h'+Date.now()}]; } return {holdings, addOpen:false, editingId:null, view:'class', activeClass:f.cls}; }); }
+  removeHolding(){ const id=this.state.editingId; if(!id) return; this.setState(s=>({holdings:s.holdings.filter(h=>h.id!==id), addOpen:false, editingId:null})); }
+
+  iconEl(name,size,color){ const specs=this.ICONS[name]||this.ICONS.coins; const kids=specs.map((sp,i)=>React.createElement(sp[0],{key:i,...sp[1]})); return React.createElement('svg',{width:size,height:size,viewBox:'0 0 24 24',fill:'none',stroke:color||'currentColor',strokeWidth:1.7,strokeLinecap:'round',strokeLinejoin:'round'},kids); }
+
+  renderVals(){
+    const S=this.state; const t={...this.I18N.EN, ...(this.I18N[S.lang]||{})};
+    const {nw,cost,byClass}=this.totals();
+    const gain=nw-cost; const gainPct = cost? gain/cost*100 : 0;
+    const g=0.038; const delta=nw - nw/(1+g);
+    const sym = S.currency==='INR' ? '₹' : '$';
+
+    // hero chart
+    const hs=this.ascSeries('hero-'+S.range, S.range==='1M'?10:(S.range==='ALL'?16:14));
+    const heroLine=this.linePath(hs,620,168,6); const heroArea=this.areaPath(hs,620,168,6);
+    const lastY=168-6-(168-12)*hs[hs.length-1];
+    const axisByRange={ '1M':['W1','W2','W3','W4'], '1Y':['JUL','SEP','NOV','JAN','MAR','JUN'], 'ALL':['2021','2022','2023','2024','2025','2026'] };
+
+    // cards
+    const cards = this.CLASSES.filter(c=>byClass[c.key].n>0).map(c=>{ const b=byClass[c.key]; const dc=this.dayColors(b.day);
+      return { key:c.key, label:this.clsLabel(c), color:c.color, tint:c.tint, iconEl:this.iconEl(c.icon,17,c.color),
+        valueStr:this.money(b.value), dayStr:this.pct(b.day), dayColor:dc.c,
+        countStr:b.n+' '+(b.n===1?t.holding:t.holdings), pctStr:(b.value/nw*100).toFixed(0)+'%',
+        spark:this.linePath(this.genSeries(c.key+S.holdings.length, b.day>=0, 9),120,30,3),
+        onOpen:()=>this.selectClass(c.key) }; })
+      .sort((a,b)=> 0);
+    const orderedCards = this.CLASSES.filter(c=>byClass[c.key].n>0).sort((a,b)=>byClass[b.key].value-byClass[a.key].value)
+      .map(c=>{ const b=byClass[c.key]; const dc=this.dayColors(b.day); return { key:c.key, label:this.clsLabel(c), color:c.color, tint:c.tint, iconEl:this.iconEl(c.icon,17,c.color), valueStr:this.money(b.value), dayStr:this.pct(b.day), dayColor:dc.c, countStr:b.n+' '+(b.n===1?t.holding:t.holdings), pctStr:(b.value/nw*100).toFixed(0)+'%', spark:this.linePath(this.genSeries(c.key+S.holdings.length, b.day>=0, 9),120,30,3), onOpen:()=>this.selectClass(c.key) }; });
+
+    const allocSegs = this.CLASSES.filter(c=>byClass[c.key].n>0).sort((a,b)=>byClass[b.key].value-byClass[a.key].value)
+      .map(c=>({ w:(byClass[c.key].value/nw*100).toFixed(2)+'%', color:c.color }));
+    const usedClasses = this.CLASSES.filter(c=>byClass[c.key].n>0).length;
+
+    // class view
+    let cv=null, cvHoldings=[];
+    if(S.activeClass){ const c=this.cls(S.activeClass); const b=byClass[c.key]; const dc=this.dayColors(b.day);
+      const cseries=this.ascSeries('cv-'+c.key+S.holdings.length, 13);
+      cv={ key:c.key, label:this.clsLabel(c), color:c.color, tint:c.tint, iconEl:this.iconEl(c.icon,24,c.color),
+        valueStr:this.money(b.value), countStr:b.n+' '+(b.n===1?t.holding:t.holdings), pctStr:(b.value/nw*100).toFixed(0)+'%',
+        dayStr:this.pct(b.day), dayColor:dc.c, dayBg:dc.bg, dayArrow:b.day>=0?'▲':'▼',
+        gainStr:this.money(b.value-b.cost,{signed:true}), gainPctStr:this.pct(b.cost?(b.value-b.cost)/b.cost*100:0),
+        line:this.linePath(cseries,360,130,5), area:this.areaPath(cseries,360,130,5),
+        addLabel:t.addHolding, onAdd:()=>this.openAdd(c.key) };
+      cvHoldings = S.holdings.filter(h=>h.cls===c.key).sort((a,b)=>b.value-a.value).map(h=>{ const hd=this.dayColors(h.day); const gn=h.value-h.cost;
+        return { id:h.id, name:h.name, ticker:h.ticker, color:c.color, tint:c.tint, iconEl:this.iconEl(h.icon,17,c.color),
+          unitsStr:(h.units%1===0?h.units:h.units)+' '+h.unitLabel, valueStr:this.money(h.value),
+          gainStr:this.money(gn,{signed:true}), gainColor:this.dayColors(gn).c,
+          dayStr:this.pct(h.day), dayColor:hd.c, onEdit:()=>this.openEdit(h) }; }); }
+
+    // dropdown options
+    const ccyOptions=[ {code:'USD',label:'US Dollar',symbol:'$'}, {code:'INR',label:'Indian Rupee',symbol:'₹'} ].map(o=>({ label:o.label, symbol:o.symbol, bg:S.currency===o.code?'rgba(27,107,76,.07)':'transparent', check:S.currency===o.code?1:0, onPick:()=>this.setCcy(o.code) }));
+    const langOptions=[ {code:'EN',label:'English'}, {code:'HI',label:'हिन्दी · Hindi'} ].map(o=>({ label:o.label, bg:S.lang===o.code?'rgba(27,107,76,.07)':'transparent', check:S.lang===o.code?1:0, onPick:()=>this.setLang(o.code) }));
+    const rangeOptions=['1M','1Y','ALL'].map(r=>({ label:r, color:S.range===r?'#161310':'#8A8175', bg:S.range===r?'#fff':'transparent', onPick:()=>this.setRange(r) }));
+
+    // add form
+    const f=S.form; const useUnits=this.useUnitsFor(f.cls); const fc=this.cls(f.cls);
+    const classChips=this.CLASSES.map(c=>{ const on=f.cls===c.key; return { label:this.clsLabel(c), iconEl:this.iconEl(c.icon,15,on?c.color:'#8A8175'), border:on?c.color:'rgba(20,19,16,.12)', bg:on?c.tint:'#fff', text:on?'#161310':'#6B6256', onPick:()=>this.pickClass(c.key) }; });
+    const iconChoices=[...new Set(this.PICKER)].map(name=>{ const on=f.icon===name; return { iconEl:this.iconEl(name,17,on?'#fff':'#6B6256'), border:on?'#1B6B4C':'rgba(20,19,16,.1)', bg:on?'#1B6B4C':'#fff', color:on?'#fff':'#6B6256', onPick:()=>this.pickIcon(name) }; });
+    const addUSD=this.formValueUSD();
+
+    return {
+      t, currency:S.currency, ccySymbol:sym, langShort:S.lang,
+      isDashboard:S.view==='dashboard', isClassView:S.view==='class',
+      goDashboard:()=>this.goDashboard(),
+      toggleCcy:()=>this.toggleCcy(), toggleLang:()=>this.toggleLang(), ccyOpen:S.ccyOpen, langOpen:S.langOpen,
+      ccyOptions, langOptions, rangeOptions,
+      openAddBtn:()=>this.openAdd(),
+      nwStr:this.money(nw), deltaStr:this.money(delta), deltaPctStr:'+'+(g*100).toFixed(1)+'%',
+      deltaArrow:'▲', deltaBg:'rgba(27,107,76,.1)', deltaColor:'#1B6B4C',
+      investedStr:this.money(cost), gainStr:this.money(gain,{signed:true}), gainPctStr:this.pct(gainPct), gainColor:this.dayColors(gain).c,
+      updatedStr: S.lang==='HI'?'2 दिन पहले अपडेट किया':'Updated 2 days ago',
+      heroLine, heroArea, heroEndX:614, heroEndY:lastY, axisLabels:axisByRange[S.range]||axisByRange['1Y'],
+      allocSegs, cards:orderedCards, classCountStr: S.lang==='HI' ? (usedClasses+' क्लास · '+S.holdings.length+' होल्डिंग्स') : (usedClasses+' classes · '+S.holdings.length+' holdings'),
+      cv, cvHoldings,
+      addOpen:S.addOpen, isEditing:!!S.editingId, closeAdd:()=>this.closeAdd(), stop:(e)=>e.stopPropagation(),
+      modalTitle:(S.editingId? (S.lang==='HI'?'होल्डिंग संपादित करें':'Edit holding') : t.addHolding),
+      classChips, iconChoices, form:S.form, useUnits, useTotal:!useUnits,
+      onName:this.onField('name'), onTicker:this.onField('ticker'), onUnits:this.onField('units'), onPrice:this.onField('price'), onValue:this.onField('value'), onCost:this.onField('cost'), onDay:this.onField('day'),
+      namePlaceholder: fc.key==='realestate'?'e.g. Bandra Apartment':(fc.key==='gold'||fc.key==='silver'?'e.g. Sovereign bars':'e.g. Apple'),
+      priceLabel:(S.lang==='HI'?'भाव':'Price / unit')+' ('+sym+')', totalLabel:t.value+' ('+sym+')',
+      addValueStr:this.money(addUSD), addImpactLabel:(S.lang==='HI'?'नेट वर्थ में जुड़ेगा':'Adds to net worth'),
+      submitLabel:(S.editingId? t.save : t.add), submitBg: (S.form.name.trim()&&addUSD>0)?'#1B6B4C':'#B7B0A4',
+      submitAdd:()=>this.submit(), deleteHolding:()=>this.removeHolding()
+    };
+  }
+}
+</script>
+</body>
+</html>
